@@ -6,8 +6,6 @@ import (
 	"log"
 	"net/url"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -32,36 +30,38 @@ Output: file mp3
 //	}
 
 const (
-	durationMatchThreshold = 5
+	durationMatchThreshold = 40
 	audioFormat            = "wav"
-	limit                  = 10
+	limit                  = 5
 )
 
 func FindYoutubeUrl(tracks []Track) []Track {
+
 	for i := range tracks {
 		track := &tracks[i]
 		if track.Artists[0] == "" || track.Title == "" {
 			fmt.Println("Song title or artist name is blank")
-			break
+			continue
 		}
 		query := track.Artists[0] + " " + track.Title
 		videoIds, err := GetYoutubeURL(query)
 		if err != nil {
-			fmt.Printf("Something goes wrong: %v\n", err)
-			break
+			fmt.Printf("Cant get youtube URL from ID: %v\n", err)
+			continue
 		}
 		result, err := FetchVideosContentDetails(strings.Join(videoIds, ","))
 		if err != nil {
-			fmt.Printf("Something goes wrong: %v\n", err)
-			break
+			fmt.Printf("Cant fetch Videos Content : %v\n", err)
+			continue
 		}
 		finalURL, err := filterResultWithDuration(result, track.Duration)
 		if err != nil {
-			fmt.Printf("Something goes wrong: %v\n", err)
-			break
+			fmt.Printf("Cant filter the Result: %v\n", err)
+			continue
 		}
 		track.YoutubeURL = finalURL
 	}
+
 	return tracks
 }
 
@@ -193,45 +193,4 @@ func filterResultWithDuration(result ytVideosResp, duration int) (string, error)
 		}
 	}
 	return "", fmt.Errorf("Cant find youtube URL")
-}
-
-func DownloadAudio(videoURL string) (string, error) {
-	outDir := "out_audio"
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return "", err
-	}
-
-	// base output path
-	outPath := filepath.Join(outDir, "song."+audioFormat)
-
-	// nếu tồn tại thì thêm _1, _2... để không đè
-	if _, err := os.Stat(outPath); err == nil {
-		ext := filepath.Ext(outPath)
-		base := strings.TrimSuffix(outPath, ext)
-		for i := 1; ; i++ {
-			p := fmt.Sprintf("%s_%d%s", base, i, ext)
-			if _, err := os.Stat(p); os.IsNotExist(err) {
-				outPath = p
-				break
-			}
-		}
-	} else if !os.IsNotExist(err) {
-		return "", err
-	}
-
-	cmd := exec.Command(
-		"yt-dlp",
-		"-f", "bestaudio",
-		"--extract-audio",
-		"--audio-format", audioFormat,
-		"-o", outPath,
-		videoURL,
-	)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("yt-dlp failed: %w", err)
-	}
-	return outPath, nil
 }

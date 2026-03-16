@@ -8,10 +8,16 @@ CONVERT track ---> videoURL []String
 + DownloadYoutubeAudio ( videoURL []string) ( [] string)
 */
 
-func downloadWAV(url string) error {
+func DownloadWAV(url string) error {
 	tracks, err := getTracksMetadata(url)
 	if err != nil {
-		return nil
+		return err
 	}
-
+	tracks = FindYoutubeUrl(tracks)
+	if err != nil {
+		return err
+	}
+	// Download YoutubeAudio(Tracks) ( filePath)
+	// Download FFmpeg
+	return nil
 }

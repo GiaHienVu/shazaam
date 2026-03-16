@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 func requestSpotify(endpoint string) ([]byte, error) {
@@ -37,25 +38,31 @@ func requestSpotify(endpoint string) ([]byte, error) {
 }
 
 func requestYoutube(endpoint string) ([]byte, error) {
+	client := &http.Client{Timeout: 15 * time.Second}
 
-	req, err := http.NewRequest("GET", endpoint, nil)
-	if err != nil {
-		return nil, fmt.Errorf("error on making the requestSpotify")
-	}
-
-	resp, err := (&http.Client{}).Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("error on getting response: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("youtube search failed: status=%d body=%s", resp.StatusCode, "")
-	}
-	body, err := io.ReadAll(resp.Body) // <-- body lấy ở đây
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, err
 	}
-	return body, nil
+	// optional nhưng hữu ích để debug
+	req.Header.Set("Accept", "application/json")
 
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	b, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return nil, fmt.Errorf("read body: %w", readErr)
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		// In đầy đủ body để thấy message kiểu:
+		// {"error":{"code":403,"message":"...","errors":[...]}}
+		return nil, fmt.Errorf("youtube request failed: status=%d body=%s", resp.StatusCode, string(b))
+	}
+
+	return b, nil
 }

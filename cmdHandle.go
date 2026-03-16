@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"shazam/download"
+)
+
 /*
 	- Downdload (error)
 1. downloadWAV(url String) ([] string,error)
@@ -17,3 +22,7 @@ package main
 //func download () {
 //	downloadWAV(url String) (urlPath [] string)
 //}
+func download1(url string) {
+	err := download.DownloadWAV(url)
+	fmt.Println(err)
+}

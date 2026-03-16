@@ -104,8 +104,9 @@ func getTracksMetadata(url string) ([]Track, error) {
 
 	matches = reSpotifyAlbum.FindStringSubmatch(url)
 	if matches != nil || len(matches) >= 2 {
-		trackIds := matches[1]
-		return getAlbumInfoFromBody(trackIds) // hoặc AlbumInfo(body)
+		albumId := matches[1]
+		//fmt.Println(albumId)
+		return getAlbumInfoFromBody(albumId) // hoặc AlbumInfo(body)
 	}
 	return nil, fmt.Errorf("URL does not match any Spotify URL")
 }
@@ -250,7 +251,7 @@ func getTrackInfo(trackId string) ([]Track, error) {
 }
 
 func getAlbumInfoFromBody(trackId string) ([]Track, error) {
-	endpoint := fmt.Sprintf(trackURLSpotify, trackId)
+	endpoint := fmt.Sprintf(albumURLSpotify, trackId)
 	body, err := requestSpotify(endpoint)
 	if err != nil {
 		return nil, err
